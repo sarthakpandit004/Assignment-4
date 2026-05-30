@@ -1,0 +1,16 @@
+{
+  "type": "AzureBlobStorage",
+  "typeProperties": {
+    "serviceEndpoint": "https://stsupertore001.blob.core.windows.net/",
+    "accountKind": "StorageV2",
+    "credential": {
+      "referenceName": "ManagedIdentityCredential",
+      "type": "CredentialReference"
+    }
+  },
+  "connectVia": {
+    "referenceName": "AutoResolveIntegrationRuntime",
+    "type": "IntegrationRuntimeReference"
+  },
+  "description": "Linked service to Azure Blob Storage using ADF Managed Identity. Covers both source (superstore-raw) and destination (superstore-processed) containers."
+}

@@ -1,0 +1,134 @@
+{
+  "description": "End-to-end ingestion pipeline: validates source file metadata, checks column count, then copies Superstore CSV to Parquet in the processed container.",
+  "activities": [
+    {
+      "name": "GetMetadata_SourceFile",
+      "type": "GetMetadata",
+      "dependsOn": [],
+      "policy": {
+        "timeout": "0.00:05:00",
+        "retry": 1,
+        "retryIntervalInSeconds": 30,
+        "secureOutput": false,
+        "secureInput": false
+      },
+      "userProperties": [],
+      "typeProperties": {
+        "dataset": {
+          "referenceName": "ds_superstore_source_csv",
+          "type": "DatasetReference"
+        },
+        "fieldList": [
+          "exists",
+          "columnCount",
+          "size",
+          "lastModified"
+        ],
+        "storeSettings": {
+          "type": "AzureBlobStorageReadSettings",
+          "recursive": false,
+          "enablePartitionDiscovery": false
+        },
+        "formatSettings": {
+          "type": "DelimitedTextReadSettings"
+        }
+      }
+    },
+    {
+      "name": "Check_ColumnCount",
+      "type": "IfCondition",
+      "dependsOn": [
+        {
+          "activity": "GetMetadata_SourceFile",
+          "dependencyConditions": ["Succeeded"]
+        }
+      ],
+      "userProperties": [],
+      "typeProperties": {
+        "expression": {
+          "value": "@and(equals(activity('GetMetadata_SourceFile').output.exists, true), equals(activity('GetMetadata_SourceFile').output.columnCount, 21))",
+          "type": "Expression"
+        },
+        "ifTrueActivities": [
+          {
+            "name": "Copy_Superstore_Data",
+            "type": "Copy",
+            "dependsOn": [],
+            "policy": {
+              "timeout": "0.01:00:00",
+              "retry": 2,
+              "retryIntervalInSeconds": 60,
+              "secureOutput": false,
+              "secureInput": false
+            },
+            "userProperties": [],
+            "typeProperties": {
+              "source": {
+                "type": "DelimitedTextSource",
+                "storeSettings": {
+                  "type": "AzureBlobStorageReadSettings",
+                  "recursive": false,
+                  "enablePartitionDiscovery": false
+                },
+                "formatSettings": {
+                  "type": "DelimitedTextReadSettings"
+                }
+              },
+              "sink": {
+                "type": "ParquetSink",
+                "storeSettings": {
+                  "type": "AzureBlobStorageWriteSettings"
+                },
+                "formatSettings": {
+                  "type": "ParquetWriteSettings"
+                }
+              },
+              "enableStaging": false,
+              "translator": {
+                "type": "TabularTranslator",
+                "typeConversion": true,
+                "typeConversionSettings": {
+                  "allowDataTruncation": true,
+                  "treatBooleanAsNumber": false
+                }
+              }
+            },
+            "inputs": [
+              {
+                "referenceName": "ds_superstore_source_csv",
+                "type": "DatasetReference"
+              }
+            ],
+            "outputs": [
+              {
+                "referenceName": "ds_superstore_destination_parquet",
+                "type": "DatasetReference"
+              }
+            ]
+          }
+        ],
+        "ifFalseActivities": [
+          {
+            "name": "Fail_InvalidSchema",
+            "type": "Fail",
+            "dependsOn": [],
+            "userProperties": [],
+            "typeProperties": {
+              "message": {
+                "value": "@concat('Schema validation failed. Expected 21 columns, found: ', string(activity('GetMetadata_SourceFile').output.columnCount))",
+                "type": "Expression"
+              },
+              "errorCode": "SCHEMA_MISMATCH"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "annotations": [
+    "superstore",
+    "blob-to-parquet",
+    "celebal-internship"
+  ],
+  "lastPublishTime": "2025-05-30T00:00:00Z"
+}

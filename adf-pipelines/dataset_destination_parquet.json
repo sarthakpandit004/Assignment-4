@@ -1,0 +1,18 @@
+{
+  "type": "Parquet",
+  "linkedServiceName": {
+    "referenceName": "ls_AzureBlobStorage",
+    "type": "LinkedServiceReference"
+  },
+  "typeProperties": {
+    "location": {
+      "type": "AzureBlobStorageLocation",
+      "container": "superstore-processed",
+      "folderPath": "output",
+      "fileName": "superstore_output.parquet"
+    },
+    "compressionCodec": "snappy"
+  },
+  "schema": [],
+  "description": "Destination dataset writing transformed Superstore data as Parquet with Snappy compression to the superstore-processed container."
+}
